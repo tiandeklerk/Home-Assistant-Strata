@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect to Strata",
-        "description": "Strata runs on your PC. To reach it from Home Assistant, start it with `--host 0.0.0.0` (and an API key).",
+        "description": "Enter the address of the PC that runs Strata (for example `192.168.1.20`), its port, and the API key if Strata uses one. Strata must be started so other computers can reach it: `strata launch --access lan`.",
         "data": {
           "host": "Host or IP address",
           "port": "Port",
@@ -13,18 +13,33 @@
       },
       "reauth_confirm": {
         "title": "Strata needs a new API key",
-        "data": { "api_key": "API key" }
+        "data": {
+          "api_key": "API key"
+        },
+        "description": "Strata refused the API key. Get the current one on the PC that runs Strata with `strata launch --show-key`."
+      },
+      "reconfigure": {
+        "title": "Change the Strata connection",
+        "description": "Leave the API key empty to connect without one.",
+        "data": {
+          "host": "Host or IP address",
+          "port": "Port",
+          "api_key": "API key (if set)",
+          "ssl": "Use HTTPS"
+        }
       }
     },
     "error": {
-      "cannot_connect": "Cannot reach Strata. Check the address, the port, and that Strata is started with --host 0.0.0.0.",
-      "invalid_auth": "The API key is missing or wrong.",
-      "not_strata": "That server does not look like Strata.",
-      "unknown": "Unexpected error."
+      "cannot_connect": "Cannot reach Strata at that address and port. Check that Strata is running, was started with `--access lan`, and that the PC's firewall allows the port. Detail: {detail}",
+      "invalid_auth": "Strata is reachable but refused the API key (missing or wrong). Get it with `strata launch --show-key`.",
+      "host_not_allowed": "Strata is reachable but refuses this address because no API key is set. Set an API key, or add this name to `allowed_hosts` in Strata's config.",
+      "not_strata": "Something answered, but it does not look like Strata. Check the port.",
+      "unknown": "Unexpected error: {detail}"
     },
     "abort": {
       "already_configured": "This Strata server is already set up.",
-      "reauth_successful": "The API key was updated."
+      "reauth_successful": "The API key was updated.",
+      "reconfigure_successful": "The connection settings were updated."
     }
   },
   "options": {
@@ -44,12 +59,20 @@
   },
   "entity": {
     "binary_sensor": {
-      "loaded": { "name": "Model loaded" },
-      "busy": { "name": "Busy" }
+      "loaded": {
+        "name": "Model loaded"
+      },
+      "busy": {
+        "name": "Busy"
+      }
     },
     "button": {
-      "load": { "name": "Load model" },
-      "unload": { "name": "Unload model" }
+      "load": {
+        "name": "Load model"
+      },
+      "unload": {
+        "name": "Unload model"
+      }
     },
     "sensor": {
       "state": {
@@ -61,18 +84,42 @@
           "generating": "Writing answer"
         }
       },
-      "model": { "name": "Model" },
-      "tokens_per_second": { "name": "Answer speed" },
-      "prompt_tokens_per_second": { "name": "Prompt speed" },
-      "requests": { "name": "Requests" },
-      "queued": { "name": "Queued requests" },
-      "context": { "name": "Context size" },
-      "uptime": { "name": "Uptime" },
-      "gpu_utilization": { "name": "GPU utilization" },
-      "gpu_temperature": { "name": "GPU temperature" },
-      "gpu_power": { "name": "GPU power" },
-      "vram_used": { "name": "VRAM used" },
-      "ram_used": { "name": "RAM used" }
+      "model": {
+        "name": "Model"
+      },
+      "tokens_per_second": {
+        "name": "Answer speed"
+      },
+      "prompt_tokens_per_second": {
+        "name": "Prompt speed"
+      },
+      "requests": {
+        "name": "Requests"
+      },
+      "queued": {
+        "name": "Queued requests"
+      },
+      "context": {
+        "name": "Context size"
+      },
+      "uptime": {
+        "name": "Uptime"
+      },
+      "gpu_utilization": {
+        "name": "GPU utilization"
+      },
+      "gpu_temperature": {
+        "name": "GPU temperature"
+      },
+      "gpu_power": {
+        "name": "GPU power"
+      },
+      "vram_used": {
+        "name": "VRAM used"
+      },
+      "ram_used": {
+        "name": "RAM used"
+      }
     }
   }
 }
