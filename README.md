@@ -1,8 +1,5 @@
 # Strata for Home Assistant
 
-[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=tiandeklerk&repository=Home-Assistant-Strata&category=integration)
-[![Open your Home Assistant instance and start setting up Strata.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=strata)
-
 A [HACS](https://hacs.xyz) custom integration for [Strata](https://github.com/Niko1221/Strata), the local LLM server that
 runs a large model on your own gaming PC.
 
@@ -18,10 +15,19 @@ Everything stays on your network.
 
 ## Install
 
-1. Click the first button above (or: HACS → ⋮ → **Custom repositories** → add
-   `https://github.com/tiandeklerk/Home-Assistant-Strata`, type **Integration**).
-2. Install **Strata** and restart Home Assistant.
-3. Click the second button above (or: **Settings → Devices & services → Add integration → Strata**).
+**Step 1.** Open the repository in HACS (or: HACS → ⋮ → **Custom repositories** → add
+`https://github.com/tiandeklerk/Home-Assistant-Strata`, type **Integration**):
+
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=tiandeklerk&repository=Home-Assistant-Strata&category=integration)
+
+**Step 2.** Press **Install** (or **Download**) on that page, then **restart Home Assistant**.
+
+**Step 3.** Only after the restart, set up Strata (or: **Settings → Devices & services → Add integration → Strata**):
+
+[![Open your Home Assistant instance and start setting up Strata.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=strata)
+
+If you use the step 3 button before installing and restarting, Home Assistant says *"This integration does not support
+configuration via the UI"*.
 
 The buttons use [My Home Assistant](https://my.home-assistant.io); the first time, it asks for the address of your
 Home Assistant.
