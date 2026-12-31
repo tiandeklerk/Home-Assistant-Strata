@@ -24,6 +24,10 @@ class StrataAuthError(StrataError):
     """The API key is missing or wrong."""
 
 
+class StrataHostNotAllowedError(StrataError):
+    """Strata refused the address in the request (its DNS-rebinding check)."""
+
+
 class StrataBusyError(StrataError):
     """The server refused because it is busy (HTTP 409/503)."""
 
@@ -40,7 +44,8 @@ class StrataClient:
         ssl: bool = False,
     ) -> None:
         self._session = session
-        self._base = f"{'https' if ssl else 'http'}://{host}:{port}"
+        netloc = f"[{host}]" if ":" in host and not host.startswith("[") else host
+        self._base = f"{'https' if ssl else 'http'}://{netloc}:{port}"
         self._headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
 
     @property
@@ -50,7 +55,12 @@ class StrataClient:
     @staticmethod
     async def _raise_for_status(resp: aiohttp.ClientResponse) -> None:
         if resp.status in (401, 403):
-            raise StrataAuthError("Invalid API key")
+            text = await resp.text()
+            # Without an API key Strata only answers to its own host names (DNS-rebinding
+            # protection); that is a 403 about the address, not about the key.
+            if resp.status == 403 and "not allowed" in text and "Host" in text:
+                raise StrataHostNotAllowedError(text[:300])
+            raise StrataAuthError("Missing or wrong API key")
         if resp.status in (409, 503):
             raise StrataBusyError(await resp.text())
         if resp.status >= 400:
