@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect to Strata",
-        "description": "Enter the address of the PC that runs Strata. **Strata app:** turn on network sharing and use the port it shows (usually `8792`). **Terminal:** start with `strata launch --access lan` (port `8080`).",
+        "description": "Enter the address of the PC that runs Strata. **Strata app:** turn on local network sharing and paste its **Address for other devices** into Host. **Terminal:** start with `strata launch --access lan` (port `8080`).",
         "data": {
           "host": "Host or IP address",
           "port": "Port",

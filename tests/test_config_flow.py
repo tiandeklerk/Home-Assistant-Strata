@@ -121,3 +121,14 @@ async def test_other_openai_server(hass: HomeAssistant, aioclient_mock) -> None:
     _mock_app(aioclient_mock, [{"id": "x", "owned_by": "someone"}])
     result = await _start(hass, {CONF_HOST: "10.0.0.5", CONF_PORT: 8080})
     assert result["errors"] == {"base": "not_strata"}
+
+
+async def test_desktop_app_pasted_address(hass: HomeAssistant, aioclient_mock) -> None:
+    """The app shows its address with a port and /v1: pasting it whole must work."""
+    _mock_app(aioclient_mock, [{"id": "qwen", "owned_by": "strata"}])
+    result = await _start(
+        hass, {CONF_HOST: "http://10.0.0.5:8080/v1", CONF_PORT: 1234}
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_HOST] == "10.0.0.5"
+    assert result["data"][CONF_PORT] == 8080

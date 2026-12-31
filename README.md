@@ -69,7 +69,10 @@ Allow the port in the PC's firewall. Don't expose Strata to the internet. To cha
 
 ### Using the Strata desktop app
 
-Turn on network sharing in the app and enter the address it shows: the PC's IP, port (usually `8792`) and the API key.
+In the app, turn on local network sharing. It shows **Address for other devices**, for example
+`http://192.168.1.20:47832/v1`. Paste that whole address into **Host**, or enter its IP and port separately. Use this
+one, not the `127.0.0.1` address, which only works on the PC itself. The app only shows the end of an existing API key;
+if you did not save the key, use **Change key** and copy the new one.
 The app shares only the chat APIs, so you get the conversation agent, the AI Task entity and the model name, but no
 speed or hardware sensors and no load/unload buttons. For those, run Strata with `strata launch --access lan` instead.
 
