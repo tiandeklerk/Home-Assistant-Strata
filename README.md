@@ -67,6 +67,15 @@ Allow the port in the PC's firewall. Don't expose Strata to the internet. To cha
 | Refused the API key | The key is missing or wrong. Print it with `strata launch --show-key`. |
 | Refuses this address | Strata has no API key, so it only answers to its own host names. Use an API key, or add the name to `allowed_hosts` in its config. |
 
+### Using the Strata desktop app
+
+In the app, turn on local network sharing. It shows **Address for other devices**, for example
+`http://192.168.1.20:47832/v1`. Paste that whole address into **Host**, or enter its IP and port separately. Use this
+one, not the `127.0.0.1` address, which only works on the PC itself. The app only shows the end of an existing API key;
+if you did not save the key, use **Change key** and copy the new one.
+The app shares only the chat APIs, so you get the conversation agent, the AI Task entity and the model name, but no
+speed or hardware sensors and no load/unload buttons. For those, run Strata with `strata launch --access lan` instead.
+
 ## Use it as a voice assistant
 
 **Settings → Voice assistants →** pick your assistant → set **Conversation agent** to **Strata**.
