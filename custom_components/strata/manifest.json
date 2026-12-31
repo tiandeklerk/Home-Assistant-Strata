@@ -1,7 +1,7 @@
 {
   "domain": "strata",
   "name": "Strata",
-  "codeowners": ["@tiandeklerk", "@formatBCE"],
+  "codeowners": ["@tiandeklerk"],
   "config_flow": true,
   "dependencies": ["conversation"],
   "documentation": "https://github.com/tiandeklerk/Home-Assistant-Strata",
@@ -9,5 +9,5 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/tiandeklerk/Home-Assistant-Strata/issues",
   "requirements": [],
-  "version": "0.1.2"
+  "version": "0.2.0"
 }

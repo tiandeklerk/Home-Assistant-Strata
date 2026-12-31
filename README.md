@@ -35,7 +35,8 @@ runs Strata, start it so your network can reach it:
 strata launch --access lan
 ```
 
-(or choose **your network** under *Access* in the launch screens). Strata then makes an API key. Show it with:
+(or choose **your network** under *Access* in the launch screens / the app). Strata then makes an API key. Show it
+with:
 
 ```
 strata launch --show-key
@@ -45,20 +46,20 @@ In Home Assistant enter:
 
 | Field | Value |
 | --- | --- |
-| Host | the PC's LAN IP address, for example `192.168.1.20` (not `localhost` or `127.0.0.1`, unless Home Assistant runs on that same PC) |
+| Host | the PC's LAN IP address, for example `192.168.1.20` (not `localhost`, not `127.0.0.1`, unless Home Assistant runs on that same PC) |
 | Port | `8080`, or the port you chose |
 | API key | the key from `--show-key` (leave empty only if you started Strata without one) |
 
-Allow the port in the PC's firewall. Don't expose Strata to the internet.
+Allow the port in the PC's firewall. Don't expose Strata to the internet. To change the address or key later, use
+**Settings → Devices & services → Strata → ⋮ → Reconfigure**.
 
 ### If it will not connect
 
-- **"Cannot connect"**: nothing answers at that address and port. Strata is not running, it is still bound to
-  `127.0.0.1` (start it with `--access lan`), the IP or port is wrong, or the firewall blocks the port. Test from another
-  computer: `http://<ip>:8080/health` should answer with `"service": "strata"`.
-- **"Invalid API key"**: the key is missing or wrong. Print it with `strata launch --show-key`. Strata also answers
-  with this kind of error when it has no key and you reach it by a name it does not know; use the IP address, or set a key.
-- Type the host as a plain address (`192.168.1.20`), without `http://` and without the port.
+| Message | What it means |
+| --- | --- |
+| Cannot reach Strata | Nothing answers at that address and port: Strata is not running, it is still bound to `127.0.0.1` (start it with `--access lan`), the IP or port is wrong, or the firewall blocks the port. Test from another computer: `http://<ip>:8080/health` should answer `"service": "strata"`. |
+| Refused the API key | The key is missing or wrong. Print it with `strata launch --show-key`. |
+| Refuses this address | Strata has no API key, so it only answers to its own host names. Use an API key, or add the name to `allowed_hosts` in its config. |
 
 ## Use it as a voice assistant
 
