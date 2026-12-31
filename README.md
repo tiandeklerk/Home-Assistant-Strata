@@ -1,5 +1,8 @@
 # Strata for Home Assistant
 
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=tiandeklerk&repository=Home-Assistant-Strata&category=integration)
+[![Open your Home Assistant instance and start setting up Strata.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=strata)
+
 A [HACS](https://hacs.xyz) custom integration for [Strata](https://github.com/Niko1221/Strata), the local LLM server that
 runs a large model on your own gaming PC.
 
@@ -15,20 +18,47 @@ Everything stays on your network.
 
 ## Install
 
-1. HACS → ⋮ → **Custom repositories** → add `https://github.com/tiandeklerk/Home-Assistant-Strata`, type **Integration**.
-2. Install **Strata**, restart Home Assistant.
-3. **Settings → Devices & services → Add integration → Strata**.
+1. Click the first button above (or: HACS → ⋮ → **Custom repositories** → add
+   `https://github.com/tiandeklerk/Home-Assistant-Strata`, type **Integration**).
+2. Install **Strata** and restart Home Assistant.
+3. Click the second button above (or: **Settings → Devices & services → Add integration → Strata**).
+
+The buttons use [My Home Assistant](https://my.home-assistant.io); the first time, it asks for the address of your
+Home Assistant.
 
 ## Make Strata reachable
 
-By default Strata listens on `127.0.0.1` only. On the PC that runs it, start it so other devices can connect, with a key:
+By default Strata only answers on the PC itself (`127.0.0.1`), so Home Assistant cannot connect to it. On the PC that
+runs Strata, start it so your network can reach it:
 
 ```
-START-HERE.bat --setup --host 0.0.0.0 --api-key <secret>
+strata launch --access lan
 ```
 
-(Linux: `./setup.sh --setup --host 0.0.0.0 --api-key <secret>`). Then enter the PC's IP address, port `8080` and the key
-in Home Assistant. Allow the port in the PC's firewall. Don't expose Strata to the internet.
+(or choose **your network** under *Access* in the launch screens). Strata then makes an API key. Show it with:
+
+```
+strata launch --show-key
+```
+
+In Home Assistant enter:
+
+| Field | Value |
+| --- | --- |
+| Host | the PC's LAN IP address, for example `192.168.1.20` (not `localhost` or `127.0.0.1`, unless Home Assistant runs on that same PC) |
+| Port | `8080`, or the port you chose |
+| API key | the key from `--show-key` (leave empty only if you started Strata without one) |
+
+Allow the port in the PC's firewall. Don't expose Strata to the internet.
+
+### If it will not connect
+
+- **"Cannot connect"**: nothing answers at that address and port. Strata is not running, it is still bound to
+  `127.0.0.1` (start it with `--access lan`), the IP or port is wrong, or the firewall blocks the port. Test from another
+  computer: `http://<ip>:8080/health` should answer with `"service": "strata"`.
+- **"Invalid API key"**: the key is missing or wrong. Print it with `strata launch --show-key`. Strata also answers
+  with this kind of error when it has no key and you reach it by a name it does not know; use the IP address, or set a key.
+- Type the host as a plain address (`192.168.1.20`), without `http://` and without the port.
 
 ## Use it as a voice assistant
 
