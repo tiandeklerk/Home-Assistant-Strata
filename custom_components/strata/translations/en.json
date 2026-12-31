@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect to Strata",
-        "description": "Enter the address of the PC that runs Strata (for example `192.168.1.20`), its port, and the API key if Strata uses one. Strata must be started so other computers can reach it: `strata launch --access lan`.",
+        "description": "Enter the address of the PC that runs Strata. **Strata app:** turn on network sharing and use the port it shows (usually `8792`). **Terminal:** start with `strata launch --access lan` (port `8080`).",
         "data": {
           "host": "Host or IP address",
           "port": "Port",
@@ -30,11 +30,12 @@
       }
     },
     "error": {
-      "cannot_connect": "Cannot reach Strata at that address and port. Check that Strata is running, was started with `--access lan`, and that the PC's firewall allows the port. Detail: {detail}",
-      "invalid_auth": "Strata is reachable but refused the API key (missing or wrong). Get it with `strata launch --show-key`.",
+      "cannot_connect": "Cannot reach Strata at that address and port. Check that Strata is running and shared on your network, and that the PC's firewall allows the port. The Home Assistant log has the details.",
+      "invalid_auth": "Strata is reachable but refused the API key (missing or wrong). Find it in the Strata app's sharing settings, or with `strata launch --show-key`.",
       "host_not_allowed": "Strata is reachable but refuses this address because no API key is set. Set an API key, or add this name to `allowed_hosts` in Strata's config.",
       "not_strata": "Something answered, but it does not look like Strata. Check the port.",
-      "unknown": "Unexpected error: {detail}"
+      "unknown": "Strata answered with an unexpected error. The Home Assistant log has the details.",
+      "no_model": "Strata is reachable but has no model loaded. Load one in the Strata app, then try again."
     },
     "abort": {
       "already_configured": "This Strata server is already set up.",

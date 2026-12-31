@@ -60,11 +60,13 @@ class StrataCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
-            status = await self.client.status()
+            status = await self.client.server_status()
         except StrataAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except StrataError as err:
             raise UpdateFailed(f"Cannot reach Strata: {err}") from err
+        if status.get("api_only"):
+            return {"status": status, "metrics": {}}
         try:
             metrics = await self.client.metrics()
         except StrataAuthError as err:

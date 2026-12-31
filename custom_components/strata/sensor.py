@@ -146,7 +146,13 @@ async def async_setup_entry(
     entry: StrataConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    async_add_entities(StrataSensor(entry, desc) for desc in SENSORS)
+    # The desktop app's sharing address only says which model it serves.
+    api_only = entry.runtime_data.coordinator.data["status"].get("api_only")
+    async_add_entities(
+        StrataSensor(entry, desc)
+        for desc in SENSORS
+        if not api_only or desc.key == "model"
+    )
 
 
 class StrataSensor(StrataEntity, SensorEntity):

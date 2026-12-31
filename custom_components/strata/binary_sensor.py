@@ -18,7 +18,10 @@ async def async_setup_entry(
     entry: StrataConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    async_add_entities([StrataLoaded(entry), StrataBusy(entry)])
+    entities: list[BinarySensorEntity] = [StrataLoaded(entry)]
+    if not entry.runtime_data.coordinator.data["status"].get("api_only"):
+        entities.append(StrataBusy(entry))
+    async_add_entities(entities)
 
 
 class StrataLoaded(StrataEntity, BinarySensorEntity):

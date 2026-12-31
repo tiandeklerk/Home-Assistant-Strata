@@ -61,11 +61,13 @@ async def test_host_not_allowed(hass: HomeAssistant, aioclient_mock) -> None:
     assert result["errors"] == {"base": "host_not_allowed"}
 
 
-async def test_cannot_connect_shows_detail(hass: HomeAssistant, aioclient_mock) -> None:
+async def test_cannot_connect_logs_detail(
+    hass: HomeAssistant, aioclient_mock, caplog
+) -> None:
     aioclient_mock.get(f"{BASE}/health", exc=aiohttp.ClientError("refused"))
     result = await _start(hass, {CONF_HOST: "10.0.0.5", CONF_PORT: 8080})
     assert result["errors"] == {"base": "cannot_connect"}
-    assert "refused" in result["description_placeholders"]["detail"]
+    assert "refused" in caplog.text
 
 
 async def test_reconfigure_changes_key(hass: HomeAssistant, aioclient_mock) -> None:
@@ -88,3 +90,34 @@ async def test_reconfigure_changes_key(hass: HomeAssistant, aioclient_mock) -> N
     assert result["reason"] == "reconfigure_successful"
     assert entry.data[CONF_API_KEY] == "new"
     await hass.async_block_till_done()
+
+
+def _mock_app(aioclient_mock, rows) -> None:
+    """The desktop app's sharing listener: models and chat, everything else is 404."""
+    for path in ("/health", "/v1/status"):
+        aioclient_mock.get(f"{BASE}{path}", status=404, text="Not found")
+    aioclient_mock.get(f"{BASE}/v1/models", json={"object": "list", "data": rows})
+
+
+async def test_desktop_app(hass: HomeAssistant, aioclient_mock) -> None:
+    _mock_app(aioclient_mock, [{"id": "qwen", "owned_by": "strata"}])
+    result = await _start(hass, {CONF_HOST: "10.0.0.5", CONF_PORT: 8080})
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    ids = hass.states.async_entity_ids()
+    assert "conversation.strata_10_0_0_5" in ids
+    assert hass.states.get("sensor.strata_10_0_0_5_model").state == "qwen"
+    assert not [i for i in ids if i.startswith("button.strata")]
+    assert not [i for i in ids if "gpu" in i]
+
+
+async def test_desktop_app_without_model(hass: HomeAssistant, aioclient_mock) -> None:
+    _mock_app(aioclient_mock, [])
+    result = await _start(hass, {CONF_HOST: "10.0.0.5", CONF_PORT: 8080})
+    assert result["errors"] == {"base": "no_model"}
+
+
+async def test_other_openai_server(hass: HomeAssistant, aioclient_mock) -> None:
+    _mock_app(aioclient_mock, [{"id": "x", "owned_by": "someone"}])
+    result = await _start(hass, {CONF_HOST: "10.0.0.5", CONF_PORT: 8080})
+    assert result["errors"] == {"base": "not_strata"}

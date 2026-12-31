@@ -28,6 +28,10 @@ class StrataHostNotAllowedError(StrataError):
     """Strata refused the address in the request (its DNS-rebinding check)."""
 
 
+class StrataNotFoundError(StrataError):
+    """The server does not have that address (HTTP 404)."""
+
+
 class StrataBusyError(StrataError):
     """The server refused because it is busy (HTTP 409/503)."""
 
@@ -61,6 +65,8 @@ class StrataClient:
             if resp.status == 403 and "not allowed" in text and "Host" in text:
                 raise StrataHostNotAllowedError(text[:300])
             raise StrataAuthError("Missing or wrong API key")
+        if resp.status == 404:
+            raise StrataNotFoundError(f"HTTP 404 for {resp.url}")
         if resp.status in (409, 503):
             raise StrataBusyError(await resp.text())
         if resp.status >= 400:
@@ -98,6 +104,34 @@ class StrataClient:
     async def status(self) -> dict[str, Any]:
         """GET /v1/status (key needed when one is set)."""
         return await self._request("GET", "/v1/status")
+
+    async def app_status(self) -> dict[str, Any]:
+        """What can be known from the network sharing address of the Strata desktop app.
+
+        That listener has no /health, /v1/status or /metrics, only the model list
+        and the chat APIs.
+        """
+        data = await self._request("GET", "/v1/models")
+        rows = data.get("data") if isinstance(data, dict) else None
+        if not isinstance(rows, list) or any(
+            not isinstance(row, dict) or row.get("owned_by") != "strata" for row in rows
+        ):
+            raise StrataNotFoundError("This is not a Strata server")
+        model = rows[0] if rows else {}
+        inputs = (model.get("architecture") or {}).get("input_modalities") or []
+        return {
+            "api_only": True,
+            "model": model.get("id"),
+            "loaded": bool(rows),
+            "vision": {"enabled": "image" in inputs},
+        }
+
+    async def server_status(self) -> dict[str, Any]:
+        """/v1/status, or the little the desktop app's sharing address tells."""
+        try:
+            return await self.status()
+        except StrataNotFoundError:
+            return await self.app_status()
 
     async def metrics(self) -> dict[str, Any]:
         """GET /metrics: live state and hardware."""

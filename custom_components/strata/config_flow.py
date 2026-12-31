@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -27,6 +28,7 @@ from .api import (
     StrataConnectionError,
     StrataError,
     StrataHostNotAllowedError,
+    StrataNotFoundError,
 )
 from .const import (
     CONF_API_KEY,
@@ -44,6 +46,9 @@ from .const import (
     DEFAULT_TEMPERATURE,
     DOMAIN,
 )
+
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def normalize_connection(data: dict[str, Any]) -> dict[str, Any]:
@@ -73,10 +78,7 @@ class StrataConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
-    async def _validate(
-        self, data: dict[str, Any]
-    ) -> tuple[dict[str, str], str | None, str]:
-        """Return (errors, model, detail); detail is what the server or network said."""
+    async def _validate(self, data: dict[str, Any]) -> tuple[dict[str, str], str | None]:
         client = StrataClient(
             async_get_clientsession(self.hass),
             data[CONF_HOST],
@@ -85,33 +87,43 @@ class StrataConfigFlow(ConfigFlow, domain=DOMAIN):
             data.get(CONF_SSL, False),
         )
         try:
-            health = await client.health()
+            try:
+                health = await client.health()
+            except StrataNotFoundError:
+                # No /health: the sharing address of the desktop app.
+                status = await client.app_status()
+                if not status["model"]:
+                    return {"base": "no_model"}, None
+                return {}, status["model"]
             if not isinstance(health, dict) or health.get("service") != "strata":
-                return {"base": "not_strata"}, None, ""
+                return {"base": "not_strata"}, None
             # /v1/status needs the key when one is configured.
             await client.status()
         except StrataAuthError as err:
-            return {"base": "invalid_auth"}, None, str(err)
+            error = "invalid_auth", err
         except StrataHostNotAllowedError as err:
-            return {"base": "host_not_allowed"}, None, str(err)
+            error = "host_not_allowed", err
+        except StrataNotFoundError as err:
+            error = "not_strata", err
         except StrataConnectionError as err:
-            return {"base": "cannot_connect"}, None, str(err)
+            error = "cannot_connect", err
         except StrataError as err:
-            return {"base": "unknown"}, None, str(err)
-        return {}, health.get("model"), ""
+            error = "unknown", err
+        else:
+            return {}, health.get("model")
+        _LOGGER.warning("Cannot connect to Strata at %s: %s", client.base_url, error[1])
+        return {"base": error[0]}, None
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
-        placeholders = {"detail": ""}
         if user_input is not None:
             user_input = normalize_connection(user_input)
             self._async_abort_entries_match(
                 {CONF_HOST: user_input[CONF_HOST], CONF_PORT: user_input[CONF_PORT]}
             )
-            errors, model, detail = await self._validate(user_input)
-            placeholders["detail"] = detail
+            errors, model = await self._validate(user_input)
             if not errors:
                 return self.async_create_entry(
                     title=f"Strata ({user_input[CONF_HOST]})", data=user_input
@@ -134,7 +146,6 @@ class StrataConfigFlow(ConfigFlow, domain=DOMAIN):
                 }
             ),
             errors=errors,
-            description_placeholders=placeholders,
         )
 
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
@@ -144,11 +155,9 @@ class StrataConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
-        placeholders = {"detail": ""}
         entry = self._get_reauth_entry()
         if user_input is not None:
-            errors, _, detail = await self._validate({**entry.data, **user_input})
-            placeholders["detail"] = detail
+            errors, _ = await self._validate({**entry.data, **user_input})
             if not errors:
                 return self.async_update_reload_and_abort(
                     entry, data_updates=user_input
@@ -157,7 +166,6 @@ class StrataConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reauth_confirm",
             data_schema=vol.Schema({vol.Required(CONF_API_KEY): str}),
             errors=errors,
-            description_placeholders=placeholders,
         )
 
     async def async_step_reconfigure(
@@ -165,13 +173,11 @@ class StrataConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Change the address, port or API key without removing the integration."""
         errors: dict[str, str] = {}
-        placeholders = {"detail": ""}
         entry = self._get_reconfigure_entry()
         current = user_input or entry.data
         if user_input is not None:
             user_input = normalize_connection(user_input)
-            errors, _, detail = await self._validate(user_input)
-            placeholders["detail"] = detail
+            errors, _ = await self._validate(user_input)
             if not errors:
                 # A blank key field removes the key.
                 new_data = {k: v for k, v in entry.data.items() if k != CONF_API_KEY}
@@ -193,7 +199,6 @@ class StrataConfigFlow(ConfigFlow, domain=DOMAIN):
                 }
             ),
             errors=errors,
-            description_placeholders=placeholders,
         )
 
     @staticmethod

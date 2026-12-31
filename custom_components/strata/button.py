@@ -17,6 +17,9 @@ async def async_setup_entry(
     entry: StrataConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
+    # The desktop app loads and unloads models itself.
+    if entry.runtime_data.coordinator.data["status"].get("api_only"):
+        return
     async_add_entities([StrataLoadButton(entry), StrataUnloadButton(entry)])
 
 
