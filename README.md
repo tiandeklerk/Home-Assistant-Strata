@@ -6,10 +6,10 @@ runs a large model on your own gaming PC.
 - **Assist conversation agent**: use Strata as the brain of your voice assistant, optionally with control of your devices.
 - **AI Task entity**: have the model generate text or structured data in automations and scripts
   (`ai_task.generate_data`), with pictures as attachments when the loaded model can read them.
-- **Status sensors**: state (idle / reading / writing / unloaded), answer and prompt speed, requests, queue, GPU load,
+- **Status sensors** (command line only, the desktop app reports just the model): state (idle / reading / writing / unloaded), answer and prompt speed, requests, queue, GPU load,
   temperature, power, VRAM and RAM use, uptime, context size.
 - **Model loaded / busy** binary sensors.
-- **Load / unload buttons**: free the GPU for a game with one press (for example from an automation).
+- **Load / unload buttons** (command line only): free the GPU for a game with one press (for example from an automation).
 
 Everything stays on your network.
 
@@ -32,49 +32,53 @@ configuration via the UI"*.
 The buttons use [My Home Assistant](https://my.home-assistant.io); the first time, it asks for the address of your
 Home Assistant.
 
-## Make Strata reachable
+## Connect to Strata
 
-By default Strata only answers on the PC itself (`127.0.0.1`), so Home Assistant cannot connect to it. On the PC that
-runs Strata, start it so your network can reach it:
+The setup form first asks how you run Strata. Follow the matching section below. Home Assistant must be able to reach
+the PC over your network: allow the port in the PC's firewall, and don't expose Strata to the internet.
+
+### Desktop app
+
+1. In the Strata app, load a model and turn on local network sharing.
+2. In Home Assistant choose **Desktop app** and fill in:
+
+| Field | What to enter |
+| --- | --- |
+| Address for other devices | The address the app shows under that name, for example `http://192.168.1.20:47832/v1`. Not the `127.0.0.1` one. |
+| API key | The full key. The app only shows the end of an existing one: if you did not save it, use **Change key** and copy the new one. |
+
+The app shares only the chat APIs, so you get the conversation agent, the AI Task entity and the model name, but no
+speed or hardware sensors and no load/unload buttons.
+
+### Command line
+
+1. On the PC, start Strata so your network can reach it, then show the API key:
 
 ```
 strata launch --access lan
-```
-
-(or choose **your network** under *Access* in the launch screens / the app). Strata then makes an API key. Show it
-with:
-
-```
 strata launch --show-key
 ```
 
-In Home Assistant enter:
+2. In Home Assistant choose **Command line** and fill in:
 
-| Field | Value |
+| Field | What to enter |
 | --- | --- |
-| Host | the PC's LAN IP address, for example `192.168.1.20` (not `localhost`, not `127.0.0.1`, unless Home Assistant runs on that same PC) |
-| Port | `8080`, or the port you chose |
-| API key | the key from `--show-key` (leave empty only if you started Strata without one) |
+| IP address of the Strata PC | For example `192.168.1.20` (not `localhost` or `127.0.0.1`, unless Home Assistant runs on that PC). |
+| Port | `8080`, or the port you chose. |
+| API key | The key from `--show-key` (empty only if you started Strata without one). |
 
-Allow the port in the PC's firewall. Don't expose Strata to the internet. To change the address or key later, use
-**Settings → Devices & services → Strata → ⋮ → Reconfigure**.
+To change the connection later: **Settings → Devices & services → Strata → ⋮ → Reconfigure**.
 
 ### If it will not connect
 
-| Message | What it means |
+| Message | What to do |
 | --- | --- |
-| Cannot reach Strata | Nothing answers at that address and port: Strata is not running, it is still bound to `127.0.0.1` (start it with `--access lan`), the IP or port is wrong, or the firewall blocks the port. Test from another computer: `http://<ip>:8080/health` should answer `"service": "strata"`. |
-| Refused the API key | The key is missing or wrong. Print it with `strata launch --show-key`. |
-| Refuses this address | Strata has no API key, so it only answers to its own host names. Use an API key, or add the name to `allowed_hosts` in its config. |
+| Cannot reach Strata | Check that Strata is running and shared on your network (app: local network sharing; command line: `--access lan`), that the IP and port are right, and that the firewall allows the port. |
+| Refused the API key | App: use **Change key** and copy the new key. Command line: `strata launch --show-key`. |
+| No model loaded | Load a model in the Strata app, then try again. |
+| Refuses this address | Strata has no API key, so it only answers to its own host names. Set a key, or add the name to `allowed_hosts` in its config. |
 
-### Using the Strata desktop app
-
-In the app, turn on local network sharing. It shows **Address for other devices**, for example
-`http://192.168.1.20:47832/v1`. Paste that whole address into **Host**, or enter its IP and port separately. Use this
-one, not the `127.0.0.1` address, which only works on the PC itself. The app only shows the end of an existing API key;
-if you did not save the key, use **Change key** and copy the new one.
-The app shares only the chat APIs, so you get the conversation agent, the AI Task entity and the model name, but no
-speed or hardware sensors and no load/unload buttons. For those, run Strata with `strata launch --access lan` instead.
+The Home Assistant log has the details: search for `Cannot connect to Strata`.
 
 ## Use it as a voice assistant
 
