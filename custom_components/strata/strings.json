@@ -3,12 +3,10 @@
     "step": {
       "user": {
         "title": "Connect to Strata",
-        "description": "Enter the address of the PC that runs Strata. **Strata app:** turn on local network sharing and paste its **Address for other devices** into Host. **Terminal:** start with `strata launch --access lan` (port `8080`).",
-        "data": {
-          "host": "Host or IP address",
-          "port": "Port",
-          "api_key": "API key (if set)",
-          "ssl": "Use HTTPS"
+        "description": "Choose how you run Strata on your PC.",
+        "menu_options": {
+          "app": "Desktop app",
+          "cli": "Command line (strata launch)"
         }
       },
       "reauth_confirm": {
@@ -20,12 +18,58 @@
       },
       "reconfigure": {
         "title": "Change the Strata connection",
-        "description": "Leave the API key empty to connect without one.",
+        "description": "Choose how you run Strata on your PC.",
+        "menu_options": {
+          "reconfigure_app": "Desktop app",
+          "reconfigure_cli": "Command line (strata launch)"
+        }
+      },
+      "app": {
+        "title": "Strata desktop app",
+        "description": "In the Strata app, turn on local network sharing. Copy the **Address for other devices** (not the `127.0.0.1` one) and paste it below, including the port. The app only shows the end of an existing API key: if you did not save it, use **Change key** and copy the new one.",
         "data": {
-          "host": "Host or IP address",
+          "address": "Address for other devices",
+          "api_key": "API key"
+        },
+        "data_description": {
+          "address": "Looks like `192.168.1.20:47832/v1`."
+        }
+      },
+      "cli": {
+        "title": "Strata command line",
+        "description": "On the PC that runs Strata, run `strata launch --access lan`. Show the API key with `strata launch --show-key`.",
+        "data": {
+          "host": "IP address of the Strata PC",
           "port": "Port",
-          "api_key": "API key (if set)",
+          "api_key": "API key",
           "ssl": "Use HTTPS"
+        },
+        "data_description": {
+          "port": "`8080` unless you chose another."
+        }
+      },
+      "reconfigure_app": {
+        "title": "Strata desktop app",
+        "description": "In the Strata app, turn on local network sharing. Copy the **Address for other devices** (not the `127.0.0.1` one) and paste it below, including the port. The app only shows the end of an existing API key: if you did not save it, use **Change key** and copy the new one.",
+        "data": {
+          "address": "Address for other devices",
+          "api_key": "API key"
+        },
+        "data_description": {
+          "address": "Looks like `192.168.1.20:47832/v1`."
+        }
+      },
+      "reconfigure_cli": {
+        "title": "Strata command line",
+        "description": "On the PC that runs Strata, run `strata launch --access lan`. Show the API key with `strata launch --show-key`.",
+        "data": {
+          "host": "IP address of the Strata PC",
+          "port": "Port",
+          "api_key": "API key",
+          "ssl": "Use HTTPS"
+        },
+        "data_description": {
+          "port": "`8080` unless you chose another."
         }
       }
     },

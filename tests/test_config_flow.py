@@ -28,8 +28,13 @@ def test_normalize(typed, host, port, ssl) -> None:
     assert (out[CONF_HOST], out[CONF_PORT], out[CONF_SSL]) == (host, port, ssl)
 
 
-async def _start(hass, data):
+async def _start(hass, data, step="cli"):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert result["type"] == FlowResultType.MENU
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": step}
+    )
+    assert result["step_id"] == step
     return await hass.config_entries.flow.async_configure(result["flow_id"], data)
 
 
@@ -82,7 +87,10 @@ async def test_reconfigure_changes_key(hass: HomeAssistant, aioclient_mock) -> N
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     result = await entry.start_reconfigure_flow(hass)
-    assert result["step_id"] == "reconfigure"
+    assert result["type"] == FlowResultType.MENU
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "reconfigure_cli"}
+    )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_HOST: "10.0.0.5", CONF_PORT: 8080, CONF_API_KEY: "new"}
     )
@@ -123,12 +131,29 @@ async def test_other_openai_server(hass: HomeAssistant, aioclient_mock) -> None:
     assert result["errors"] == {"base": "not_strata"}
 
 
-async def test_desktop_app_pasted_address(hass: HomeAssistant, aioclient_mock) -> None:
-    """The app shows its address with a port and /v1: pasting it whole must work."""
+
+@pytest.mark.parametrize(
+    "address",
+    ["http://10.0.0.5:8080/v1", "10.0.0.5:8080/v1", "10.0.0.5:8080"],
+)
+async def test_app_step(hass: HomeAssistant, aioclient_mock, address) -> None:
+    """The app shows its address with a port and /v1: pasting it must work."""
     _mock_app(aioclient_mock, [{"id": "qwen", "owned_by": "strata"}])
-    result = await _start(
-        hass, {CONF_HOST: "http://10.0.0.5:8080/v1", CONF_PORT: 1234}
-    )
+    result = await _start(hass, {"address": address, CONF_API_KEY: " k "}, "app")
     assert result["type"] == FlowResultType.CREATE_ENTRY
-    assert result["data"][CONF_HOST] == "10.0.0.5"
-    assert result["data"][CONF_PORT] == 8080
+    assert result["data"] == {
+        CONF_HOST: "10.0.0.5",
+        CONF_PORT: 8080,
+        CONF_API_KEY: "k",
+        CONF_SSL: False,
+    }
+
+
+async def test_app_step_default_port(hass: HomeAssistant, aioclient_mock) -> None:
+    aioclient_mock.get("http://10.0.0.5:47832/health", status=404, text="Not found")
+    aioclient_mock.get(
+        "http://10.0.0.5:47832/v1/models", status=401, json={"error": "no"}
+    )
+    result = await _start(hass, {"address": "10.0.0.5"}, "app")
+    assert result["step_id"] == "app"
+    assert result["errors"] == {"base": "invalid_auth"}

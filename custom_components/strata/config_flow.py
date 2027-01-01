@@ -38,6 +38,7 @@ from .const import (
     CONF_PROMPT,
     CONF_SCAN_INTERVAL,
     CONF_TEMPERATURE,
+    DEFAULT_APP_PORT,
     DEFAULT_MAX_TOKENS,
     DEFAULT_MAX_TOOL_ITERATIONS,
     DEFAULT_PORT,
@@ -49,6 +50,54 @@ from .const import (
 
 
 _LOGGER = logging.getLogger(__name__)
+
+# Only the form field of the desktop app's step; stored as host and port.
+CONF_ADDRESS = "address"
+
+
+def _app_connection(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Turn the app's "Address for other devices" into connection data."""
+    return normalize_connection(
+        {
+            CONF_HOST: user_input[CONF_ADDRESS],
+            CONF_PORT: DEFAULT_APP_PORT,
+            CONF_API_KEY: user_input.get(CONF_API_KEY),
+            CONF_SSL: False,
+        }
+    )
+
+
+def _app_schema(current: dict[str, Any]) -> vol.Schema:
+    address = current.get(CONF_ADDRESS)
+    if address is None and current.get(CONF_HOST):
+        address = f"http://{current[CONF_HOST]}:{current[CONF_PORT]}/v1"
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_ADDRESS, description={"suggested_value": address}
+            ): str,
+            vol.Optional(
+                CONF_API_KEY,
+                description={"suggested_value": current.get(CONF_API_KEY)},
+            ): str,
+        }
+    )
+
+
+def _cli_schema(current: dict[str, Any]) -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Required(CONF_HOST, default=current.get(CONF_HOST, "")): str,
+            vol.Required(
+                CONF_PORT, default=current.get(CONF_PORT, DEFAULT_PORT)
+            ): vol.Coerce(int),
+            vol.Optional(
+                CONF_API_KEY,
+                description={"suggested_value": current.get(CONF_API_KEY)},
+            ): str,
+            vol.Optional(CONF_SSL, default=current.get(CONF_SSL, False)): bool,
+        }
+    )
 
 
 def normalize_connection(data: dict[str, Any]) -> dict[str, Any]:
@@ -117,35 +166,36 @@ class StrataConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Ask how Strata is run: each way is set up differently."""
+        return self.async_show_menu(step_id="user", menu_options=["app", "cli"])
+
+    async def async_step_app(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        data = None if user_input is None else _app_connection(user_input)
+        return await self._async_create("app", _app_schema(user_input or {}), data)
+
+    async def async_step_cli(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        data = None if user_input is None else normalize_connection(user_input)
+        return await self._async_create("cli", _cli_schema(user_input or {}), data)
+
+    async def _async_create(
+        self, step_id: str, schema: vol.Schema, data: dict[str, Any] | None
+    ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
-        if user_input is not None:
-            user_input = normalize_connection(user_input)
+        if data is not None:
             self._async_abort_entries_match(
-                {CONF_HOST: user_input[CONF_HOST], CONF_PORT: user_input[CONF_PORT]}
+                {CONF_HOST: data[CONF_HOST], CONF_PORT: data[CONF_PORT]}
             )
-            errors, model = await self._validate(user_input)
+            errors, _ = await self._validate(data)
             if not errors:
                 return self.async_create_entry(
-                    title=f"Strata ({user_input[CONF_HOST]})", data=user_input
+                    title=f"Strata ({data[CONF_HOST]})", data=data
                 )
         return self.async_show_form(
-            step_id="user",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_HOST, default=(user_input or {}).get(CONF_HOST, "")): str,
-                    vol.Required(
-                        CONF_PORT, default=(user_input or {}).get(CONF_PORT, DEFAULT_PORT)
-                    ): vol.Coerce(int),
-                    vol.Optional(
-                        CONF_API_KEY,
-                        description={"suggested_value": (user_input or {}).get(CONF_API_KEY)},
-                    ): str,
-                    vol.Optional(
-                        CONF_SSL, default=(user_input or {}).get(CONF_SSL, False)
-                    ): bool,
-                }
-            ),
-            errors=errors,
+            step_id=step_id, data_schema=schema, errors=errors
         )
 
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
@@ -172,33 +222,39 @@ class StrataConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Change the address, port or API key without removing the integration."""
+        return self.async_show_menu(
+            step_id="reconfigure",
+            menu_options=["reconfigure_app", "reconfigure_cli"],
+        )
+
+    async def async_step_reconfigure_app(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        data = None if user_input is None else _app_connection(user_input)
+        schema = _app_schema(user_input or self._get_reconfigure_entry().data)
+        return await self._async_update("reconfigure_app", schema, data)
+
+    async def async_step_reconfigure_cli(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        data = None if user_input is None else normalize_connection(user_input)
+        schema = _cli_schema(user_input or self._get_reconfigure_entry().data)
+        return await self._async_update("reconfigure_cli", schema, data)
+
+    async def _async_update(
+        self, step_id: str, schema: vol.Schema, data: dict[str, Any] | None
+    ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
-        entry = self._get_reconfigure_entry()
-        current = user_input or entry.data
-        if user_input is not None:
-            user_input = normalize_connection(user_input)
-            errors, _ = await self._validate(user_input)
+        if data is not None:
+            errors, _ = await self._validate(data)
             if not errors:
+                entry = self._get_reconfigure_entry()
                 # A blank key field removes the key.
                 new_data = {k: v for k, v in entry.data.items() if k != CONF_API_KEY}
-                new_data.update(user_input)
+                new_data.update(data)
                 return self.async_update_reload_and_abort(entry, data=new_data)
         return self.async_show_form(
-            step_id="reconfigure",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_HOST, default=current.get(CONF_HOST, "")): str,
-                    vol.Required(
-                        CONF_PORT, default=current.get(CONF_PORT, DEFAULT_PORT)
-                    ): vol.Coerce(int),
-                    vol.Optional(
-                        CONF_API_KEY,
-                        description={"suggested_value": current.get(CONF_API_KEY)},
-                    ): str,
-                    vol.Optional(CONF_SSL, default=current.get(CONF_SSL, False)): bool,
-                }
-            ),
-            errors=errors,
+            step_id=step_id, data_schema=schema, errors=errors
         )
 
     @staticmethod
